@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="1280" height="340" role="img" aria-labelledby="t d">
+  <title id="t">rust-firewall</title>
+  <desc id="d">A per-application firewall for Windows built in Rust on the Windows Filtering Platform</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#18263f"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9a52"/>
+      <stop offset="1" stop-color="#d9480f"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow" cx="0.14" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff7a2f" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#ff7a2f" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="340" rx="18" fill="url(#bg)"/>
+  <rect width="1280" height="340" rx="18" fill="url(#grid)"/>
+  <rect width="1280" height="340" rx="18" fill="url(#glow)"/>
+
+  <!-- Shield -->
+  <g transform="translate(70 36)">
+    <path d="M110 12 L196 44 V132 C196 190 158 232 110 256 C62 232 24 190 24 132 V44 Z"
+          fill="url(#shield)" stroke="#ffd2b0" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M110 40 L168 61 V130 C168 168 144 198 110 216 C76 198 52 168 52 130 V61 Z"
+          fill="#0b1220" fill-opacity="0.28"/>
+    <path d="M78 130 L102 154 L146 104" fill="none" stroke="#ffffff" stroke-width="14"
+          stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <g font-family="'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif">
+    <text x="330" y="156" font-size="84" font-weight="700" fill="#f8fafc" letter-spacing="-1.5">rust-firewall</text>
+    <text x="334" y="206" font-size="29" fill="#a9b6cb">Per-application firewall for Windows, built on the</text>
+    <text x="334" y="242" font-size="29" fill="#a9b6cb">Windows Filtering Platform. Whitelist by default.</text>
+
+    <g font-size="16" fill="#e2e8f0" text-anchor="middle">
+      <rect x="334" y="268" width="78" height="38" rx="19" fill="#0f172a" stroke="#ff8a3d" stroke-opacity="0.7"/>
+      <text x="373" y="292">Rust</text>
+      <rect x="426" y="268" width="222" height="38" rx="19" fill="#0f172a" stroke="#334155"/>
+      <text x="537" y="292">Windows Filtering Platform</text>
+      <rect x="662" y="268" width="118" height="38" rx="19" fill="#0f172a" stroke="#334155"/>
+      <text x="721" y="292">GUI + CLI</text>
+      <rect x="794" y="268" width="96" height="38" rx="19" fill="#0f172a" stroke="#334155"/>
+      <text x="842" y="292">EN / FR</text>
+      <rect x="904" y="268" width="84" height="38" rx="19" fill="#0f172a" stroke="#334155"/>
+      <text x="946" y="292">MIT</text>
+    </g>
+  </g>
+</svg>
