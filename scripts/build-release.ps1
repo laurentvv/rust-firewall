@@ -23,8 +23,10 @@ wix build -arch x64 -d Version=$version -d BinDir=$bin -d LicenseFile=$root\LICE
 if ($LASTEXITCODE -ne 0) { throw 'wix build failed' }
 Remove-Item (Join-Path $dist '*.wixpdb') -ErrorAction SilentlyContinue
 
-Get-ChildItem $dist -File | Where-Object Name -ne 'SHA256SUMS.txt' | ForEach-Object {
+# LF line endings and "hash  name" lines: the file also works with `sha256sum -c`.
+$sums = Get-ChildItem $dist -File | Where-Object Name -ne 'SHA256SUMS.txt' | ForEach-Object {
   '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
-} | Set-Content (Join-Path $dist 'SHA256SUMS.txt') -Encoding ascii
+}
+[IO.File]::WriteAllText((Join-Path $dist 'SHA256SUMS.txt'), (($sums -join "`n") + "`n"))
 
 Get-ChildItem $dist | Select-Object Name, @{n = 'MiB'; e = { [math]::Round($_.Length / 1MB, 2) } }
