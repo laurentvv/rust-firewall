@@ -3,7 +3,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/laurentvv/rust-firewall/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/laurentvv/rust-firewall/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/laurentvv/rust-firewall/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/laurentvv/rust-firewall?color=d9480f"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <img alt="Platform: Windows 10/11 x64" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078d4">
@@ -231,7 +230,7 @@ Two helper scripts use [Windows Sandbox](https://learn.microsoft.com/windows/sec
 
 ## Contributing
 
-Issues and pull requests are welcome. Please run `cargo clippy --workspace --all-targets` and `cargo test --workspace` before opening a pull request; the same checks run in CI. User-facing strings are written once per language with `tr("English", "Français")`, so a new text always comes with both translations.
+Issues and pull requests are welcome. Please run `.\scripts\check.ps1` (clippy, tests and the release build) before opening a pull request. There is no hosted CI: the checks run locally. User-facing strings are written once per language with `tr("English", "Français")`, so a new text always comes with both translations.
 
 ## License
 
