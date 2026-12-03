@@ -91,7 +91,7 @@ Download `rust-firewall.exe` (the application) and, optionally, `rust-firewall-c
 Each release ships a `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\rust-firewall-0.1.0-x64.msi -Algorithm SHA256
+Get-FileHash .\rust-firewall-<version>-x64.msi -Algorithm SHA256
 ```
 
 > **SmartScreen.** The binaries are not code-signed yet, so Windows SmartScreen may show "Windows protected your PC" the first time. Choose *More info*, then *Run anyway*, after checking the hash above. You can also [build it yourself](#building-from-source).
@@ -172,7 +172,8 @@ The code is a Cargo workspace:
 
 A firewall that blocks by default must never lock you out. rust-firewall is designed around that:
 
-- **Quitting the application lifts the filters** (unless Windows is shutting down). A stopped firewall never leaves a half-active whitelist behind.
+- **The close button hides the window** in the notification area and the firewall keeps running; click the tray icon to reopen it. A newly blocked application brings the window back by itself.
+- **Quitting (tray icon → Quit) lifts the filters** (unless Windows is shutting down). A stopped firewall never leaves a half-active whitelist behind.
 - **A shutdown or logoff keeps persistent filters**, so protection holds until the application starts again at the next logon.
 - **Uninstalling removes everything**: filters, startup task, files.
 - **A deletion that fails is reported**, never silently ignored: the transaction is rolled back and you are told.

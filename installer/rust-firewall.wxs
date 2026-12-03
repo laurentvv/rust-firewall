@@ -64,7 +64,8 @@
     <InstallExecuteSequence>
       <Custom Action="StopApp" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot;" />
       <Custom Action="LiftFilters" After="StopApp" Condition="REMOVE=&quot;ALL&quot;" />
-      <Custom Action="RemoveStartupTask" After="LiftFilters" Condition="REMOVE=&quot;ALL&quot;" />
+      <!-- Not on an upgrade: the new version would not register the task again. -->
+      <Custom Action="RemoveStartupTask" After="LiftFilters" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
       <Custom Action="LaunchApp" After="InstallFinalize" Condition="NOT REMOVE" />
     </InstallExecuteSequence>
   </Package>

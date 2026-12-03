@@ -96,16 +96,11 @@ fn watch(
             continue;
         }
         event.source = EventSource::Firewall;
-        let (added, first) = popup.with_alerts(|alerts| {
-            let first = alerts.is_empty();
-            (alerts.offer(event), first)
-        });
-        if added && first {
+        if popup.with_alerts(|alerts| alerts.offer(event)) {
+            // Also when others are already waiting: the window may have been hidden
+            // in the notification area since, and a new application must be seen.
             debug!("Block popup raised");
             wake(&ctx, window);
-        } else if added {
-            // The window is already up: the list just grows.
-            ctx.request_repaint();
         }
     }
 }
@@ -132,7 +127,7 @@ fn is_catch_all(
 
 /// Makes the window get a frame: shown when it was hidden, restored when it was
 /// minimized, then repainted at once instead of at the next idle frame.
-fn wake(ctx: &egui::Context, window: Option<isize>) {
+pub(crate) fn wake(ctx: &egui::Context, window: Option<isize>) {
     if let Some(window) = window {
         // ShowWindow is called from another thread than the window's, which is
         // allowed; without activation, the frame that shows the popup takes it.

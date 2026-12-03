@@ -1,4 +1,6 @@
-use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem};
+use crossbeam_channel::{Receiver, Sender};
+use eframe::egui;
+use tray_icon::menu::{Menu, MenuEvent, MenuItem};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -11,14 +13,14 @@ pub enum TrayCommand {
 
 pub struct TrayController {
     tray: TrayIcon,
-    id_show: MenuId,
-    id_enable: MenuId,
-    id_disable: MenuId,
-    id_quit: MenuId,
+    commands: Receiver<TrayCommand>,
 }
 
 impl TrayController {
-    pub fn new(active: bool) -> Option<Self> {
+    /// Creates the tray icon. A hidden window gets no frame, so the tray events cannot
+    /// wait for one: handlers registered here forward each command and wake the window
+    /// (`window` is its native handle) so that a frame runs and takes it.
+    pub fn new(active: bool, ctx: egui::Context, window: Option<isize>) -> Option<Self> {
         let menu = Menu::new();
         let item_show = MenuItem::new(fw_core::tr("Open rust-firewall", "Ouvrir rust-firewall"), true, None);
         let item_enable = MenuItem::new(fw_core::tr("Enable filtering", "Activer le filtrage"), true, None);
@@ -43,13 +45,38 @@ impl TrayController {
             .build()
             .ok()?;
 
-        Some(Self {
-            tray,
-            id_show,
-            id_enable,
-            id_disable,
-            id_quit,
-        })
+        let (sender, commands) = crossbeam_channel::unbounded();
+        let menu_sender = sender.clone();
+        let menu_ctx = ctx.clone();
+        MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+            let command = if event.id == id_show {
+                Some(TrayCommand::Show)
+            } else if event.id == id_enable {
+                Some(TrayCommand::Enable)
+            } else if event.id == id_disable {
+                Some(TrayCommand::Disable)
+            } else if event.id == id_quit {
+                Some(TrayCommand::Quit)
+            } else {
+                None
+            };
+            if let Some(command) = command {
+                forward(&menu_sender, &menu_ctx, window, command);
+            }
+        }));
+        // A click on the icon itself reopens the window; the menu is on right click.
+        TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                forward(&sender, &ctx, window, TrayCommand::Show);
+            }
+        }));
+
+        Some(Self { tray, commands })
     }
 
     /// Green shield when filters are installed, grey one otherwise.
@@ -65,39 +92,20 @@ impl TrayController {
         let _ = self.tray.set_tooltip(Some(tooltip));
     }
 
-    /// Drains the tray events and returns the first command they ask for.
+    /// The command the tray asked for since the last call, if any.
     pub fn poll_command(&self) -> Option<TrayCommand> {
         let mut command = None;
-
-        while let Ok(event) = MenuEvent::receiver().try_recv() {
-            let found = if event.id == self.id_show {
-                Some(TrayCommand::Show)
-            } else if event.id == self.id_enable {
-                Some(TrayCommand::Enable)
-            } else if event.id == self.id_disable {
-                Some(TrayCommand::Disable)
-            } else if event.id == self.id_quit {
-                Some(TrayCommand::Quit)
-            } else {
-                None
-            };
-            command = command.or(found);
+        while let Ok(next) = self.commands.try_recv() {
+            command = command.or(Some(next));
         }
-
-        // A click on the icon itself reopens the window; the menu is on right click.
-        while let Ok(event) = TrayIconEvent::receiver().try_recv() {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                command = Some(TrayCommand::Show);
-            }
-        }
-
         command
     }
+}
+
+/// Queues a command and wakes the window: shown if it was hidden, restored if minimized.
+fn forward(sender: &Sender<TrayCommand>, ctx: &egui::Context, window: Option<isize>, command: TrayCommand) {
+    let _ = sender.send(command);
+    crate::block_popup::wake(ctx, window);
 }
 
 /// Generates a 32x32 RGBA shield icon.

@@ -9,6 +9,9 @@ use uuid::Uuid;
 
 const CONFIG_FILE: &str = "config.toml";
 
+/// Current version of the autostart set-up (see `FirewallConfig::autostart_setup`).
+pub const AUTOSTART_SETUP_VERSION: u8 = 2;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FirewallConfig {
     /// Interface language (English unless the user picked another one).
@@ -43,10 +46,12 @@ pub struct FirewallConfig {
     /// default policy.
     #[serde(default = "default_true")]
     pub popup_on_block: bool,
-    /// Set once the first launch has registered the autostart task, so that a user who
-    /// turns autostart off afterwards is not overridden.
+    /// Version of the autostart set-up already done. The first launch registers the
+    /// startup task; a user who turns it off afterwards is not overridden. The value is
+    /// raised when a release has to register it again (0.1.1: the 0.1.0 installer removed
+    /// the task when upgrading).
     #[serde(default)]
-    pub autostart_initialized: bool,
+    pub autostart_setup: u8,
     #[serde(default)]
     pub apps: Vec<AppEntry>,
     #[serde(default = "default_system_rules")]
@@ -71,7 +76,7 @@ impl Default for FirewallConfig {
             log_allowed: false,
             log_to_file: true,
             popup_on_block: true,
-            autostart_initialized: false,
+            autostart_setup: 0,
             apps: Vec::new(),
             rules: default_system_rules(),
         }

@@ -57,7 +57,7 @@ $apps = @(
   @('C:\Windows\System32\wermgr.exe', 'allow'),
   @('C:\Windows\System32\WerFault.exe', 'allow')
 )
-$toml = "autostart_initialized = true`n"
+$toml = "autostart_setup = 2`n"
 foreach ($a in $apps) {
   if (Test-Path $a[0]) {
     $toml += "`n[[apps]]`npath = '$($a[0])'`ndisplay_name = '$(Split-Path $a[0] -Leaf)'`nenabled = true`naction = '$($a[1])'`ncomment = ''`n"

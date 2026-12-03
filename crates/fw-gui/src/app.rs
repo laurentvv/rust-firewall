@@ -143,6 +143,9 @@ pub struct FirewallApp {
     popup_raised: bool,
     new_rule: RuleForm,
     tray: Option<TrayController>,
+    /// Set when the user really wants to leave (tray menu, relaunch): the close button
+    /// otherwise only hides the window in the notification area.
+    quitting: bool,
     single_instance: Option<SingleInstance>,
 }
 
@@ -246,12 +249,12 @@ impl FirewallApp {
         // Release builds only: a development build must not register its own path.
         if !cfg!(debug_assertions)
             && elevated
-            && !config.autostart_initialized
+            && config.autostart_setup < fw_core::config::AUTOSTART_SETUP_VERSION
             && unreadable_config.is_none()
         {
             if let Ok(exe) = std::env::current_exe() {
                 if set_autostart(true, &exe).is_ok() {
-                    config.autostart_initialized = true;
+                    config.autostart_setup = fw_core::config::AUTOSTART_SETUP_VERSION;
                     let _ = config.save(&config_path);
                 }
             }
@@ -302,7 +305,8 @@ impl FirewallApp {
         if let Some(popups) = &popups {
             popups.set_enabled(config.popup_on_block);
         }
-        let tray = TrayController::new(status.active);
+        let window = window_handle(cc);
+        let tray = TrayController::new(status.active, cc.egui_ctx.clone(), window);
         let event_log = EventLog::new(log_path_for(&config_path));
         let history_lines = event_log.read_history(HISTORY_LINES);
         let config_mtime = std::fs::metadata(&config_path)
@@ -340,6 +344,7 @@ impl FirewallApp {
             popup_raised: false,
             new_rule: RuleForm::default(),
             tray,
+            quitting: false,
             single_instance: Some(single_instance),
         }
     }
@@ -740,7 +745,10 @@ impl FirewallApp {
             }
             TrayCommand::Enable => self.apply_filters(),
             TrayCommand::Disable => self.disable_filters(),
-            TrayCommand::Quit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+            TrayCommand::Quit => {
+                self.quitting = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
         }
     }
 
@@ -761,7 +769,23 @@ impl FirewallApp {
             self.single_instance = SingleInstance::acquire();
             return;
         }
+        self.quitting = true;
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+    }
+
+    /// The close button hides the window in the notification area: a firewall is meant
+    /// to keep running. Without a tray icon there would be no way back, so it quits then.
+    fn hide_instead_of_closing(&mut self, ctx: &egui::Context) {
+        if self.quitting || self.tray.is_none() || !ctx.input(|i| i.viewport().close_requested()) {
+            return;
+        }
+        ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+        self.status_msg = tr(
+            "rust-firewall keeps running in the notification area. Use its icon to reopen or quit.",
+            "rust-firewall continue de tourner dans la zone de notification. Utilisez son icône pour rouvrir ou quitter.",
+        )
+        .into();
     }
 }
 
@@ -783,6 +807,7 @@ impl eframe::App for FirewallApp {
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.hide_instead_of_closing(ctx);
         self.handle_tray(ctx);
         self.drain_net_events();
         self.check_external_config_reload();
